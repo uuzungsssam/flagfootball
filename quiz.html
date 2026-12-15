@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>플래그풋볼 규칙 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 체육관 전광판 + 퀴즈쇼. 크고 짧은 말, 아이들이 바로 읽는 한국어
+   IDEA: 잔디 경기장 위의 퀴즈쇼 — 문제마다 경기 상황 그림
+   PICTURE: 문제 속 상황을 보여 주는 작은 경기장 그림(SVG)
+   COLOUR/TYPE: 잔디 녹색 바탕, 보기 4색(빨강▲ 파랑◆ 노랑● 초록■), 금색 강조 · Black Han Sans + Noto Sans KR
+   LAYOUT: 선생님 화면은 TV용 큰 글씨, 학생 화면은 큰 버튼 4개 */
+:root{color-scheme:dark;--bg:#0d2213;--pan:#14361d;--pan2:#1b4526;--ink:#f4f7f2;--mut:#b9cdbd;--line:rgba(255,255,255,.16);--gold:#ffd23f;--c0:#e21b3c;--c1:#1368ce;--c2:#d89e00;--c3:#26890c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#24602f,var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 'Noto Sans KR',system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hidden{display:none!important}
+h1,h2,.disp{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;letter-spacing:.01em}
+button{font:700 16px 'Noto Sans KR',sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+button.pri{background:var(--gold);color:#1a1a1a;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select{width:100%;font:16px 'Noto Sans KR',sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#08180d;color:var(--ink);margin-top:4px}
+label{display:block;font-weight:700;font-size:14px;margin-top:12px}
+.scr{min-height:100vh;padding:clamp(14px,3vw,32px)}
+.card{width:min(620px,100%);margin:4vh auto;background:var(--pan);border:1px solid var(--line);border-radius:22px;padding:26px 28px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.warn{color:#ffb4a8}
+#exit{position:fixed;top:10px;right:10px;min-height:36px;font-size:13px;z-index:20}
+</style>
+</head>
+<body>
+
+<!-- ============ 첫 화면 ============ -->
+<style>
+#home h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0 0 8px}
+#home h1 em{font-style:normal;color:var(--gold)}
+.tabs{display:flex;gap:6px;margin-top:16px}.tabs button{flex:1}.tabs button.on{background:#fff;color:#10240f}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.shapes{display:flex;gap:8px;margin:6px 0 2px}
+.shapes i{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:15px;color:#fff}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
+</style>
+<section id="home" class="scr">
+  <div class="card">
+    <div class="shapes" aria-hidden="true"><i style="background:var(--c0)">▲</i><i style="background:var(--c1)">◆</i><i style="background:var(--c2)">●</i><i style="background:var(--c3)">■</i></div>
+    <h1>플래그풋볼 <em>규칙 퀴즈</em></h1>
+    <p style="margin:0;color:var(--mut)">포지션 역할부터 노런존, 블리츠 7야드, 패스 상황 판단까지! 빨리 맞힐수록 점수가 높아요.</p>
+    <div class="tabs"><button id="tabS" class="on">학생 입장</button><button id="tabT">선생님: 방 만들기</button><button id="tabP">혼자 풀어보기</button></div>
+    <div id="fS">
+      <div class="row2">
+        <label>내 이름<input id="inName" maxlength="8" placeholder="예: 김민준" autocomplete="off"></label>
+        <label>방 코드<input id="inCode" maxlength="8" placeholder="선생님이 알려준 코드" autocomplete="off"></label>
+      </div>
+      <div class="btns"><button id="bJoin" class="pri" disabled>입장하기</button></div>
+    </div>
+    <div id="fT" class="hidden">
+      <label>방 코드 정하기 (영문·숫자 4~8자)<input id="inTCode" maxlength="8" autocomplete="off"></label>
+      <div class="btns"><button id="bCreate" class="pri" disabled>방 만들기</button></div>
+      <p class="note">이 화면(선생님 노트북)이 퀴즈를 진행해요. TV나 프로젝터에 띄우고, 끝날 때까지 창을 닫지 마세요.</p>
+    </div>
+    <div id="fP" class="hidden">
+      <label>문제 종류<select id="pSet"><option value="0">전체 (쉬운 문제부터)</option><option value="1">기초: 포지션과 경기장</option><option value="2">규칙: 패스·노런존·블리츠</option><option value="3">상황 판단 (그림 문제)</option></select></label>
+      <div class="btns"><button id="bSolo" class="pri">혼자 풀기 시작</button></div>
+      <p class="note">연결 없이 혼자 연습하는 모드예요. 문제마다 해설이 나와요.</p>
+    </div>
+    <p id="conn" class="note">연결 준비 중…</p>
+  </div>
+</section>
+
+<!-- ============ 선생님 대기실 ============ -->
+<style>
+#codeBox{background:var(--gold);color:#1a1a1a;border-radius:16px;padding:10px 18px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-weight:900}
+#codeBox b{font:64px/1 'Black Han Sans',sans-serif;letter-spacing:.06em}
+#tlCount{font:46px/1 'Black Han Sans',sans-serif;color:var(--gold);margin:16px 0 6px}
+#tlList{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#tlList li{background:var(--pan2);border-radius:10px;padding:4px 6px 4px 12px;font-weight:700;display:flex;align-items:center;gap:6px}
+#tlList li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kx{min-height:32px;width:32px;padding:0;border-radius:50%;background:#5a1d1a;border-color:#a8433c;font-size:18px;line-height:1;flex:none}
+.kx:hover{background:#c0392b}
+.set3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+@media(max-width:620px){.set3{grid-template-columns:1fr}}
+</style>
+<section id="tl" class="scr hidden">
+  <div class="card" style="width:min(860px,100%)">
+    <div id="codeBox"><span>방 코드</span><b id="tlCode"></b><span style="font-weight:700">학생은 "학생 입장"에서 이름과 이 코드를 넣어요</span></div>
+    <div id="tlCount">0명 입장</div>
+    <ul id="tlList"></ul>
+    <div class="set3">
+      <label>문제 종류<select id="tSet"><option value="0">전체 (쉬운 문제부터)</option><option value="1">기초: 포지션과 경기장</option><option value="2">규칙: 패스·노런존·블리츠</option><option value="3">상황 판단 (그림 문제)</option></select></label>
+      <label>문제 수<select id="tNum"><option value="10">10문제</option><option value="15" selected>15문제</option><option value="20">20문제</option><option value="99">모든 문제</option></select></label>
+      <label>문제당 시간<select id="tTime"><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option></select></label>
+    </div>
+    <div class="btns"><button id="bStart" class="pri">퀴즈 시작</button></div>
+    <p class="note" id="tlNote">학생 이름 옆 ×를 누르면 방에서 내보낼 수 있어요. 퀴즈 중에 들어온 학생은 다음 문제부터 함께 풀어요.</p>
+  </div>
+</section>
+
+<!-- ============ 진행 화면 (선생님·혼자 풀기) ============ -->
+<style>
+#stage{display:flex;flex-direction:column;gap:14px;max-width:1240px;margin:0 auto}
+.sgTop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#sgNum{font:22px 'Black Han Sans',sans-serif;background:var(--pan);border-radius:999px;padding:6px 16px}
+#sgCount{font-weight:900;background:var(--pan);border-radius:999px;padding:8px 16px;margin-left:auto}
+#sgTimer{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:30px 'Black Han Sans',sans-serif;background:conic-gradient(var(--gold) var(--p,100%),rgba(255,255,255,.12) 0)}
+#sgTimer span{width:52px;height:52px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+#sgQ{font:clamp(24px,3.4vw,40px)/1.25 'Black Han Sans',sans-serif;text-align:center;background:#fff;color:#111;border-radius:16px;padding:18px 22px;text-wrap:balance;margin:0}
+.sgMid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center}
+.sgMid.hasDg{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#sgDg .dg{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#sgInfo{background:var(--pan);border-radius:14px;padding:14px 18px;font-size:clamp(16px,1.7vw,20px);border-left:6px solid var(--gold)}
+#sgInfo b{color:var(--gold)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{position:relative;display:flex;align-items:center;gap:14px;min-height:86px;padding:12px 18px;border-radius:14px;border:0;color:#fff;font:700 clamp(17px,1.9vw,24px)/1.25 'Noto Sans KR',sans-serif;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:default}
+.opt .sh{font-size:26px;flex:none;width:34px;text-align:center}
+.opt .ct{margin-left:auto;font:22px 'Black Han Sans',sans-serif;background:rgba(0,0,0,.25);border-radius:999px;padding:2px 12px;flex:none}
+.opt.ox{justify-content:center;font:64px 'Black Han Sans',sans-serif;min-height:120px}
+.opt.dim{opacity:.28}.opt.good{outline:5px solid #fff;outline-offset:-5px}
+.opt.good::after{content:'정답';position:absolute;top:-10px;right:12px;background:#fff;color:#111;font:14px 'Black Han Sans',sans-serif;padding:2px 10px;border-radius:999px}
+.solo .opt{cursor:pointer}
+.sgBot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#sgBig{font:clamp(40px,6vw,72px)/1.1 'Black Han Sans',sans-serif;text-align:center;margin:8vh 0 2vh}
+#sgBoard{display:grid;gap:8px;max-width:760px;width:100%;margin:0 auto}
+.br{display:flex;align-items:center;gap:14px;background:var(--pan);border-radius:12px;padding:10px 18px;font-size:20px;font-weight:900;animation:up .4s both}
+.br .rk{font:26px 'Black Han Sans',sans-serif;width:40px;color:var(--gold)}
+.br .sc{margin-left:auto;font-variant-numeric:tabular-nums}
+.br small{font-weight:700;color:#ffb36b;font-size:14px}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@media(max-width:760px){.sgMid.hasDg{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.opt{min-height:64px}}
+</style>
+<section id="stage" class="scr hidden">
+  <div class="sgTop"><div id="sgNum">1 / 15</div><div id="sgTimer"><span id="sgSec">20</span></div><div id="sgCount"></div></div>
+  <div id="sgPlay">
+    <p id="sgQ"></p>
+    <div class="sgMid" id="sgMid" style="margin-top:14px"><div id="sgDg"></div><div class="opts" id="sgOpts"></div></div>
+    <div id="sgInfo" class="hidden" style="margin-top:14px"></div>
+  </div>
+  <div id="sgBig" class="hidden"></div>
+  <div id="sgBoard" class="hidden"></div>
+  <div id="podium" class="hidden"></div>
+  <div class="sgBot"><button id="bAll" class="hidden">전체 순위 보기</button><button id="bSkip" class="hidden">정답 바로 공개</button><button id="bNext" class="pri hidden">다음</button><button id="bAgain" class="hidden">같은 학생들과 다시 하기</button><button id="bLobby" class="hidden">대기실로</button></div>
+</section>
+
+<!-- ============ 시상대 ============ -->
+<style>
+#podium{max-width:900px;width:100%;margin:0 auto}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin-top:10px}
+.pd{text-align:center;animation:rise .9s both}
+.pd .nm{font:clamp(22px,3vw,36px)/1.1 'Black Han Sans',sans-serif;overflow-wrap:anywhere}
+.pd .pt{color:var(--mut);font-weight:700;margin:4px 0 8px}
+.pd .blk{border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:14px;font:56px 'Black Han Sans',sans-serif;color:#1a1a1a}
+.p1 .blk{height:230px;background:linear-gradient(#ffe27a,#e6b400)}.p2 .blk{height:170px;background:linear-gradient(#f1f4f6,#aeb8bf)}.p3 .blk{height:130px;background:linear-gradient(#f2b787,#c47a3c)}
+.p1{animation-delay:1.6s}.p2{animation-delay:.9s}.p3{animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(60px)}}
+.conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards;pointer-events:none;z-index:30}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+
+<!-- ============ 학생 화면 ============ -->
+<style>
+#sp{display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
+.spTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:70px}
+.spTop b{font:22px 'Black Han Sans',sans-serif}
+.pill{background:var(--pan);border-radius:999px;padding:6px 14px;font-weight:900}
+#spBody{flex:1;display:flex;flex-direction:column;gap:12px}
+.spMsg{text-align:center;margin:10vh 0 0}
+.spMsg .disp{font-size:clamp(34px,8vw,56px);line-height:1.1;margin:0 0 8px}
+.spMsg p{color:var(--mut);font-size:18px;margin:0}
+#spQ{font:clamp(20px,4.5vw,28px)/1.3 'Black Han Sans',sans-serif;background:#fff;color:#111;border-radius:14px;padding:14px 16px;margin:0;text-wrap:balance}
+#spDg .dg{width:100%;height:auto;border-radius:12px}
+.sopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sopts .opt{cursor:pointer;min-height:96px;font-size:clamp(16px,3.6vw,21px)}
+.sopts .opt.ox{min-height:150px}
+.sopts .opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.res{border-radius:18px;padding:22px;text-align:center}
+.res .disp{font-size:clamp(40px,10vw,64px);line-height:1.05}
+.res.ok{background:var(--c3)}.res.no{background:var(--c0)}.res.none{background:#555}
+#spBar{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}#spBar i{display:block;height:100%;background:var(--gold);width:100%}
+@media(max-width:520px){.sopts{grid-template-columns:1fr}.sopts .opt{min-height:70px}.sopts .opt.ox{min-height:100px}}
+</style>
+<section id="sp" class="scr hidden">
+  <div class="spTop"><b id="spName"></b><span class="pill" id="spScore">0점</span><span class="pill" id="spRank"></span></div>
+  <div id="spBody"></div>
+</section>
+
+<button id="exit" class="hidden">나가기</button>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const show=(el,on)=>el.classList.toggle('hidden',!on);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H$=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+const clean=x=>String(x||'').trim().slice(0,8);
+const cleanCode=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const say=(t,w)=>{$('#conn').textContent=t;$('#conn').classList.toggle('warn',!!w)};
+const SH=['▲','◆','●','■'],COL=['var(--c0)','var(--c1)','var(--c2)','var(--c3)'];
+
+/* ================= 문제 ================= */
+const OF=l=>[['o','C',l-.7,12.5],['o','QB',l-3.5,12.5],['o','RB',l-3.5,9],['o','WR',l-1,3],['o','WR',l-1,22]];
+const DF=l=>[['d','B',l+7.5,12.5],['d','DB',l+4,4.5],['d','DB',l+5,16],['d','DB',l+4,21],['d','ST',l+12,12.5]];
+const Q=[
+/* 1. 기초 */
+{lv:1,t:'플래그풋볼에서 한 팀에 경기장에 들어가는 선수는 몇 명일까?',o:['4명','5명','7명','11명'],a:1,e:'우리가 하는 NFL FLAG 경기는 5:5예요. 한 팀에 5명씩, 모두 10명이 경기장에 들어가요.'},
+{lv:1,t:'플레이를 시작할 때(스냅) 공을 쿼터백(QB)에게 넘겨주는 포지션은?',o:['러닝백(RB)','와이드 리시버(WR)','센터(C)','B(블리츠)'],a:2,e:'센터(C)가 공을 뒤로 넘기는 "스냅"으로 모든 플레이가 시작돼요.',dg:{los:10,P:OF(10),ball:[9.3,12.5],hi:'C'}},
+{lv:1,t:'공격에서 주로 패스를 던지는 포지션은?',o:['쿼터백(QB)','센터(C)','ST','DB'],a:0,e:'쿼터백(QB)이 스냅을 받아 패스를 던지거나 러닝백에게 넘겨줘요.',dg:{los:10,P:OF(10),ball:[6.5,12.5],hi:'QB'}},
+{lv:1,t:'쿼터백(QB)에게 공을 건네받아(핸드오프) 달리는 역할을 주로 하는 포지션은?',o:['ST','와이드 리시버(WR)','B(블리츠)','러닝백(RB)'],a:3,e:'러닝백(RB)은 쿼터백 옆에 있다가 공을 건네받아 달려요. 단, 노런존에서는 안 돼요!',dg:{los:10,P:OF(10),ball:[6.5,12.5],hi:'RB'}},
+{lv:1,t:'와이드 리시버(WR)가 주로 하는 일은?',o:['스냅하기','앞으로 뛰어나가 패스 받기','쿼터백 플래그 뺏기','맨 뒤에서 수비하기'],a:1,e:'와이드 리시버는 양쪽 바깥에 서 있다가 앞으로 뛰어나가 패스를 받아요.',dg:{los:10,P:OF(10),hi:'WR'}},
+{lv:1,t:'수비에서 7야드 뒤에서 출발해 쿼터백의 플래그를 노리는 선수는?',o:['DB','ST','B(블리츠)','C'],a:2,e:'B(블리츠)는 스크리미지 라인에서 7야드 떨어진 곳에서 출발해 쿼터백에게 달려가요.',dg:{los:8,rush:1,P:[...OF(8),...DF(8)],hi:'B'}},
+{lv:1,t:'수비 맨 뒤에 서서 긴 패스를 막는 마지막 수비수는?',o:['ST','DB','B','RB'],a:0,e:'ST는 수비 맨 뒤에서 깊게 날아오는 긴 패스를 막는 마지막 수비수예요.',dg:{los:8,P:[...OF(8),...DF(8)],hi:'ST'}},
+{lv:1,ox:1,t:'공격은 우리 진영 5야드 라인에서 시작한다.',o:['O','X'],a:0,e:'맞아요! 공격은 우리 엔드존 바로 앞 5야드 라인에서 시작해요.'},
+{lv:1,t:'하프라인을 넘기 위해 공격 팀에게 주어지는 기회는 몇 번일까?',o:['2번','3번','4번','5번'],a:2,e:'4번의 공격 기회(다운) 안에 하프라인을 넘으면, 다시 4번의 기회로 터치다운에 도전해요.'},
+{lv:1,t:'터치다운을 하면 몇 점일까?',o:['1점','2점','3점','6점'],a:3,e:'터치다운은 6점! 그다음 추가 득점(1점 또는 2점)에 도전할 수 있어요.'},
+{lv:1,t:'경기장 양쪽 끝, 공을 들고 들어가면 터치다운이 되는 엔드존의 깊이는?',o:['5야드','10야드','15야드','20야드'],a:1,e:'엔드존은 10야드 깊이예요. 우리 경기장은 엔드존까지 합쳐 70야드예요.'},
+/* 2. 규칙 */
+{lv:2,t:'B(블리츠)는 스냅할 때 스크리미지 라인에서 최소 몇 야드 떨어져 있어야 쿼터백에게 달려들 수 있을까?',o:['3야드','5야드','7야드','10야드'],a:2,e:'쿼터백에게 달려드는 선수는 스냅 때 스크리미지 라인에서 7야드 떨어져 있어야 해요. 그림의 빨간 점선이 7야드 선이에요.',dg:{los:8,rush:1,P:[...OF(8),...DF(8)],hi:'B'}},
+{lv:2,t:'B(블리츠)가 쿼터백에게 달려들려면, 스냅 전에 어떻게 알려야 할까?',o:['큰 소리로 "블리츠!"라고 외친다','한 손을 들어 표시한다','발을 구른다','아무것도 안 해도 된다'],a:1,e:'블리츠는 스냅 때 스크리미지 라인에서 7야드 떨어져 있어야 하고, 손을 들어 블리츠하겠다고 알려야 해요.',dg:{los:8,rush:1,P:[...OF(8),...DF(8)],hi:'B'}},
+{lv:2,ox:1,t:'7야드 선 뒤에 서 있기만 하면, 손을 들지 않아도 블리츠로 쿼터백에게 달려갈 수 있다.',o:['O','X'],a:1,e:'7야드 거리와 손 들기 둘 다 지켜야 해요. 손을 들어 블리츠를 알려야 쿼터백에게 달려갈 수 있어요.'},
+{lv:2,t:'7야드 뒤에 있던 B(블리츠)는 언제부터 라인을 넘어 쿼터백에게 달려갈 수 있을까?',o:['스냅 전 아무 때나','센터가 스냅하는 순간부터','쿼터백이 공을 받고 3초 뒤부터','쿼터백이 패스를 던진 뒤부터'],a:1,e:'스냅(센터가 공을 넘기는 순간)과 함께 바로 달려갈 수 있어요. 스냅 전에 먼저 출발하면 안 돼요.'},
+{lv:2,t:'7야드보다 가까이 있던 수비수(DB)는 언제부터 스크리미지 라인을 넘어갈 수 있을까?',o:['스냅하자마자','쿼터백이 공을 넘기거나(핸드오프) 패스한 뒤','절대 넘을 수 없다','쿼터백이 라인을 넘은 뒤'],a:1,e:'7야드 뒤에서 출발한 선수만 바로 달려들 수 있어요. 나머지 수비수는 쿼터백이 공을 넘기거나 패스한 뒤에 라인을 넘을 수 있어요.'},
+{lv:2,ox:1,t:'쿼터백(QB)은 스냅을 받은 뒤 공을 들고 직접 스크리미지 라인을 넘어 달릴 수 있다.',o:['O','X'],a:1,e:'쿼터백은 공을 들고 직접 라인을 넘어 달릴 수 없어요. 패스하거나 러닝백에게 넘겨줘야 해요.',dg:{los:10,P:OF(10),ball:[6.5,12.5],A:[[6.5,12.5,15,12.5,'run']],hi:'QB'}},
+{lv:2,t:'쿼터백(QB)은 스냅 후 몇 초 안에 공을 던지거나 넘겨줘야 할까?',o:['3초','5초','7초','10초'],a:2,e:'쿼터백에게는 7초가 있어요. 7초 안에 패스하거나 넘겨주지 못하면 공격 기회를 1번 잃어요.'},
+{lv:2,t:'한 플레이에서 앞으로 던지는 패스는 몇 번까지 할 수 있을까?',o:['1번','2번','3번','제한 없음'],a:0,e:'앞으로 던지는 패스는 한 플레이에 딱 한 번, 그것도 스크리미지 라인 뒤에서만 던질 수 있어요.'},
+{lv:2,t:'노런존은 어디에 있을까?',o:['엔드존 안쪽','엔드존 앞 5야드','하프라인 앞 5야드','스크리미지 라인 뒤 5야드'],a:1,e:'노런존은 양쪽 엔드존 앞 5야드에만 있어요. 하프라인 앞에는 없어요. 엔드존 바로 앞에서 힘으로 밀고 들어가는 러닝 플레이를 막기 위한 구역이에요.',dg:{goal:25,nr:[20,25]}},
+{lv:2,ox:1,t:'공이 노런존 안에 놓였을 때, 러닝백에게 핸드오프해서 달리는 플레이를 할 수 있다.',o:['O','X'],a:1,e:'공이 노런존 안에 놓이면 패스만 할 수 있어요. 핸드오프를 해도 달리는 플레이는 안 돼요.'},
+{lv:2,t:'공을 가진 선수의 플래그를 뺏으면 어떻게 될까?',o:['그 자리에서 플레이 끝(다운)','바로 공격권이 넘어간다','5야드 뒤로 물러난다','다시 처음부터 한다'],a:0,e:'플래그를 뺏긴 그 자리에서 플레이가 끝나요. 다음 플레이는 거기서 시작해요.'},
+{lv:2,ox:1,t:'사이드라인(경계선)을 밟으면 경기장 밖으로 나간 것이다.',o:['O','X'],a:0,e:'경계선을 밟는 것도 밖으로 나간 거예요. 공을 든 선수가 나가면 나간 자리에서 플레이가 끝나요.'},
+{lv:2,t:'터치다운 후, 엔드존 10야드 앞에서 추가 득점에 성공하면 몇 점일까?',o:['1점','2점','3점','6점'],a:1,e:'추가 득점은 5야드 앞에서 하면 1점, 10야드 앞에서 하면 2점이에요.'},
+{lv:2,t:'4번의 기회 안에 하프라인을 넘지 못했어요. 상대 팀은 어디서 공격을 시작할까?',o:['공이 멈춘 자리','하프라인','상대 팀 진영 5야드 라인','우리 엔드존 바로 앞'],a:2,e:'공격권이 넘어가면 새 공격 팀은 자기 진영 5야드 라인(자기 엔드존 앞)에서 시작해요. 인터셉션만 예외예요.'},
+{lv:2,t:'우리 팀 선수가 우리 엔드존 안에서 공을 든 채 플래그를 뺏겼어요. 어떻게 될까?',o:['아무 일도 없다','상대 팀 2점(세이프티)','상대 팀 6점','우리 팀 1점'],a:1,e:'자기 엔드존 안에서 공을 든 채 플래그를 뺏기면 세이프티! 상대 팀이 2점을 얻어요.'},
+{lv:2,ox:1,t:'공을 가진 선수가 손으로 자기 플래그를 가려서 못 뺏게 막는 것은 반칙이다.',o:['O','X'],a:0,e:'플래그를 손이나 공으로 가리는 "플래그 가드"는 반칙이에요.'},
+{lv:2,ox:1,t:'플래그풋볼에서는 상대 선수를 몸으로 밀거나 막는 블로킹이 허용된다.',o:['O','X'],a:1,e:'플래그풋볼은 몸싸움이 없는 경기예요. 밀거나 붙잡는 블로킹은 반칙이에요.'},
+/* 3. 상황 판단 */
+{lv:3,ox:1,t:'쿼터백(QB)이 스크리미지 라인 뒤에서 앞쪽의 와이드 리시버에게 패스했어요. 규칙에 맞을까?',o:['O','X'],a:0,e:'규칙에 맞아요! 라인 뒤에서 앞으로 던지는 패스 1번은 할 수 있어요.',dg:{los:10,P:[['o','C',9.3,12.5],['o','QB',6.5,12.5],['o','RB',6.5,9],['o','WR',19,6],['o','WR',9,22],['d','DB',16,11],['d','ST',24,15]],ball:[6.5,12.5],A:[[9,3,19,6,'run'],[6.5,12.5,18.3,6.4,'pass']],hi:'QB'}},
+{lv:3,ox:1,t:'러닝백이 공을 건네받아 스크리미지 라인을 넘어 달린 뒤, 앞쪽 와이드 리시버에게 패스했어요. 규칙에 맞을까?',o:['O','X'],a:1,e:'앞으로 던지는 패스는 스크리미지 라인 뒤에서만 할 수 있어요. 라인을 넘은 뒤에는 앞으로 던질 수 없어요.',dg:{los:10,P:[['o','C',9.3,12.5],['o','QB',6.5,12.5],['o','RB',15,9],['o','WR',23,4],['d','DB',17,16],['d','ST',26,12]],ball:[15,9],A:[[6.5,9,14.6,9,'run'],[15,9,22.5,4.3,'pass']],hi:'RB'}},
+{lv:3,ox:1,t:'쿼터백의 패스를 받은 와이드 리시버가 다시 앞쪽의 친구에게 패스했어요. 규칙에 맞을까?',o:['O','X'],a:1,e:'앞으로 던지는 패스는 한 플레이에 한 번뿐이에요. 이미 한 번 앞으로 던졌기 때문에 또 던질 수 없어요.',dg:{los:8,P:[['o','C',7.3,12.5],['o','QB',4.5,12.5],['o','WR',16,6],['o','WR',25,18],['d','DB',18,11],['d','ST',27,12]],ball:[16,6],A:[[4.5,12.5,15.6,6.3,'pass'],[16,6,24.5,17.6,'pass']],hi:'WR'}},
+{lv:3,ox:1,t:'공이 노런존 안(엔드존 3야드 앞)에 있어요. 쿼터백이 러닝백에게 공을 넘기고, 러닝백이 달려서 엔드존에 들어갔어요. 터치다운일까?',o:['O','X'],a:1,e:'공이 노런존 안에서 시작하면 패스만 할 수 있어요. 핸드오프 후 달린 거라 반칙! 터치다운이 아니에요.',dg:{goal:25,nr:[20,25],los:22,P:[['o','C',21.3,12.5],['o','QB',18.5,12.5],['o','RB',18.5,9],['d','DB',24,6],['d','DB',24,18],['d','ST',28,14]],ball:[27,9],A:[[18.5,12.5,18.5,9.6,'hand'],[19,9,26.6,9,'run']],hi:'RB'}},
+{lv:3,ox:1,t:'공이 노런존 안에 있어요. 쿼터백이 엔드존 바로 앞의 와이드 리시버에게 패스했고, 공을 받은 리시버가 달려서 엔드존에 들어갔어요. 터치다운일까?',o:['O','X'],a:0,e:'터치다운! 노런존에서는 패스로 공을 전진시키면 돼요. 패스를 받은 뒤에는 달려서 들어가도 괜찮아요.',dg:{goal:25,nr:[20,25],los:22,P:[['o','C',21.3,12.5],['o','QB',18.5,12.5],['o','WR',24,5],['d','DB',23,10],['d','ST',28,15]],ball:[27.6,5],A:[[18.5,12.5,23.6,5.3,'pass'],[24.4,5,27.4,5,'run']],hi:'WR'}},
+{lv:3,ox:1,t:'스냅하자마자, 라인에서 2야드 앞에 있던 DB가 라인을 넘어 공을 든 쿼터백에게 달려갔어요. 규칙에 맞을까?',o:['O','X'],a:1,e:'7야드 뒤에서 출발한 선수만 스냅과 함께 쿼터백에게 달려갈 수 있어요. 가까이 있던 DB는 쿼터백이 공을 넘기거나 패스할 때까지 라인을 넘으면 안 돼요.',dg:{los:10,rush:1,P:[['o','C',9.3,12.5],['o','QB',6.5,12.5],['o','RB',6.5,9],['d','DB',12,16],['d','B',17.5,9],['d','ST',23,12.5]],ball:[6.5,12.5],A:[[12,16,7.6,13.4,'drun']],hi:'DB'}},
+{lv:3,ox:1,t:'7야드 선 뒤에서 출발한 B가 스냅과 함께 달려가, 공을 든 쿼터백의 플래그를 뺏었어요. 규칙에 맞을까?',o:['O','X'],a:0,e:'규칙에 맞아요! 쿼터백이 플래그를 뺏긴 자리(라인 뒤)에서 플레이가 끝나서, 공격 팀은 뒤로 밀려요.',dg:{los:10,rush:1,P:[['o','C',9.3,12.5],['o','QB',6,11],['o','RB',6.5,7.5],['d','B',17.5,12.5]],ball:[6,11],A:[[17.5,12.5,7.2,11.3,'drun']],hi:'B'}},
+{lv:3,t:'쿼터백의 패스를 수비 DB가 가로챘어요(인터셉션). 이제 어떻게 될까?',o:['공격 팀이 공을 돌려받는다','수비 팀으로 공격권이 넘어가고, 가로챈 선수는 계속 달릴 수 있다','같은 플레이를 다시 한다','공격 팀이 1점을 얻는다'],a:1,e:'인터셉션이 되면 바로 공격권이 넘어가요. 가로챈 선수는 엔드존까지 달려 득점할 수도 있고, 플래그를 뺏긴 자리에서 그 팀 공격이 시작돼요.',dg:{los:10,P:[['o','C',9.3,12.5],['o','QB',6.5,12.5],['o','WR',18.5,8],['d','DB',17,6.5],['d','ST',24,13]],ball:[17,6.5],A:[[6.5,12.5,16.6,6.8,'pass']],hi:'DB'}},
+{lv:3,t:'공이 하프라인 3야드 앞에 놓였어요. 이번 플레이에서 할 수 있는 것은?',o:['패스만','러닝백 핸드오프와 패스 모두','쿼터백이 직접 달리기','아무것도 못 한다'],a:1,e:'하프라인 앞에는 노런존이 없어요. 노런존은 엔드존 앞 5야드에만 있으니, 여기서는 핸드오프 러닝도 패스도 할 수 있어요. (쿼터백이 직접 라인을 넘어 달리는 것은 언제나 안 돼요.)',dg:{mid:25,los:22,P:[['o','C',21.3,12.5],['o','QB',18.5,12.5],['o','RB',18.5,9],['o','WR',21,4],['o','WR',21,20.5],['d','DB',26,5],['d','DB',27,15]],ball:[21.3,12.5]}},
+{lv:3,ox:1,t:'와이드 리시버가 사이드라인 바깥에 발을 딛고 선 채로 패스를 잡았어요. 패스 성공일까?',o:['O','X'],a:1,e:'경기장 밖에서 잡은 공은 패스 성공이 아니에요. 경계선 안에서 잡아야 해요.',dg:{los:10,P:[['o','C',9.3,12.5],['o','QB',6.5,12.5],['o','WR',18,-1.4],['d','DB',17,4]],ball:[18,-1.4],A:[[6.5,12.5,17.6,-1,'pass']],hi:'WR'}}
+];
+
+/* ================= 상황 그림 ================= */
+function dg(s){
+  if(!s)return'';
+  const X=x=>10+x*10,Y=y=>20+y*7;let h='<svg class="dg" viewBox="0 0 320 215" role="img" aria-label="경기 상황 그림"><defs>'+
+   '<pattern id="hx" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="rgba(255,255,255,.18)"/></pattern>'+
+   '<marker id="mw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>'+
+   '<marker id="my" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd23f"/></marker>'+
+   '<marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9ec9ff"/></marker></defs>';
+  h+='<rect width="320" height="215" fill="#24672f"/>';
+  for(let k=0;k<6;k++)h+=`<rect x="${X(k*5)}" y="${Y(0)}" width="50" height="175" fill="${k%2?'#3b9647':'#348a40'}"/>`;
+  if(s.goal!=null){h+=`<rect x="${X(s.goal)}" y="${Y(0)}" width="${(30-s.goal)*10}" height="175" fill="#2f74e8" opacity=".6"/><text x="${X((s.goal+30)/2)}" y="${Y(12.5)}" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" transform="rotate(90 ${X((s.goal+30)/2)} ${Y(12.5)})">엔드존</text>`}
+  if(s.nr){h+=`<rect x="${X(s.nr[0])}" y="${Y(0)}" width="${(s.nr[1]-s.nr[0])*10}" height="175" fill="url(#hx)"/><text x="${X((s.nr[0]+s.nr[1])/2)}" y="${Y(24)}" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">노런존</text>`}
+  h+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(30)}" y2="${Y(0)}" stroke="#fff" stroke-width="2.5"/><line x1="${X(0)}" y1="${Y(25)}" x2="${X(30)}" y2="${Y(25)}" stroke="#fff" stroke-width="2.5"/>`;
+  if(s.goal!=null)h+=`<line x1="${X(s.goal)}" y1="${Y(0)}" x2="${X(s.goal)}" y2="${Y(25)}" stroke="#fff" stroke-width="3.5"/>`;
+  if(s.mid!=null)h+=`<line x1="${X(s.mid)}" y1="${Y(0)}" x2="${X(s.mid)}" y2="${Y(25)}" stroke="#fff" stroke-width="3.5"/><text x="${X(s.mid)+4}" y="${Y(24)}" fill="#fff" font-size="10" font-weight="900">하프라인</text>`;
+  if(s.los!=null)h+=`<line x1="${X(s.los)}" y1="${Y(0)}" x2="${X(s.los)}" y2="${Y(25)}" stroke="#4aa8ff" stroke-width="3"/><text x="${X(s.los)}" y="12" fill="#9ed0ff" font-size="9.5" font-weight="900" text-anchor="middle">스크리미지 라인</text>`;
+  if(s.rush&&s.los!=null)h+=`<line x1="${X(s.los+7)}" y1="${Y(0)}" x2="${X(s.los+7)}" y2="${Y(25)}" stroke="#ff5a4e" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${X(s.los+7)}" y="12" fill="#ff9c94" font-size="9.5" font-weight="900" text-anchor="middle">7야드 선</text>`;
+  for(const a of s.A||[]){const[x1,y1,x2,y2,k]=a,st=k==='pass'?'stroke="#ffd23f" stroke-dasharray="6 4" marker-end="url(#my)"':k==='drun'?'stroke="#9ec9ff" marker-end="url(#mb)"':k==='hand'?'stroke="#fff" stroke-dasharray="2 3" marker-end="url(#mw)"':'stroke="#fff" marker-end="url(#mw)"';h+=`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke-width="2.6" ${st}/>`}
+  for(const[sd,lb,x,y]of s.P||[]){const hi=s.hi===lb;h+=`${hi?`<circle cx="${X(x)}" cy="${Y(y)}" r="13" fill="none" stroke="#ffd23f" stroke-width="3"/>`:''}<circle cx="${X(x)}" cy="${Y(y)}" r="9" fill="${sd==='o'?'#e5483f':'#2f74e8'}" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/><text x="${X(x)}" y="${Y(y)+3.3}" fill="#fff" font-size="${lb.length>2?7:8.5}" font-weight="900" text-anchor="middle">${lb}</text>`}
+  if(s.ball)h+=`<ellipse cx="${X(s.ball[0])+7}" cy="${Y(s.ball[1])-7}" rx="6" ry="3.8" fill="#8a4a22" stroke="#3d1d0b"/><line x1="${X(s.ball[0])+4.5}" y1="${Y(s.ball[1])-7}" x2="${X(s.ball[0])+9.5}" y2="${Y(s.ball[1])-7}" stroke="#fff" stroke-width="1"/>`;
+  h+=`<text x="314" y="210" fill="rgba(255,255,255,.7)" font-size="8.5" text-anchor="end">빨강=공격 → / 파랑=수비 · 노란 점선=패스</text>`;
+  return h+'</svg>';
+}
+
+/* ================= 진행 엔진 (선생님 화면·혼자 풀기에서 돌아감) ================= */
+let mode=null,E=null,PL=new Map(),conns=new Map(),kicked=new Set(),peer=null,T={code:''};
+function pickList(set,num){
+  let ids=Q.map((q,i)=>i).filter(i=>set==0||Q[i].lv==set);
+  ids=shuffle(ids).slice(0,Math.min(num,ids.length));
+  return ids.sort((a,b)=>Q[a].lv-Q[b].lv);
+}
+const cur=()=>Q[E.list[E.i]];
+const live=pl=>mode==='solo'||(pl.pid&&conns.has(pl.pid));
+const ranking=()=>[...PL.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+function eStart(list,sec){
+  for(const p of PL.values()){p.score=0;p.streak=0;p.last=null;p.right=0}
+  E={list,T:sec,i:0,ph:'ready',until:0,ans:new Map(),tStart:0};
+  phase('ready');
+}
+function phase(p){
+  E.ph=p;const now=Date.now();
+  if(p==='ready'){E.ans=new Map();E.until=now+3000}
+  if(p==='q'){E.tStart=now;E.until=now+E.T*1000}
+  if(p==='reveal')scoreQ();
+  syncAll();renderStage(true);
+}
+function scoreQ(){
+  const q=cur();
+  for(const p of PL.values()){
+    const a=E.ans.get(p.name);const ok=!!a&&a.c===q.a;
+    if(ok){p.streak++;p.right=(p.right||0)+1;const pts=Math.round(1000*(1-.5*Math.min(1,a.ms/(E.T*1000))))+Math.min(p.streak-1,3)*100;p.score+=pts;p.last={ok:1,pts,c:a.c,st:p.streak}}
+    else{p.streak=0;p.last={ok:0,pts:0,c:a?a.c:-1,st:0}}
+  }
+}
+function answer(name,c,qi){
+  if(!E||E.ph!=='q'||E.ans.has(name)||(qi!=null&&qi!==E.i))return;
+  if(!(c>=0&&c<cur().o.length))return;
+  E.ans.set(name,{c,ms:Date.now()-E.tStart});
+  const pl=PL.get(name);if(pl)sync(pl);
+  renderStage(true);
+}
+function nextStep(){
+  if(!E)return;
+  if(E.ph==='q'){phase('reveal');return}
+  if(E.ph==='reveal'){if(mode==='solo')advance();else phase('board');return}
+  if(E.ph==='board')advance();
+}
+function advance(){if(E.i+1<E.list.length){E.i++;phase('ready')}else{phase('end');confetti()}}
+setInterval(()=>{
+  if(!E)return;const now=Date.now();
+  if(E.ph==='ready'&&now>=E.until)phase('q');
+  else if(E.ph==='q'){
+    const lv=[...PL.values()].filter(live);
+    if(now>=E.until||(lv.length&&lv.every(p=>E.ans.has(p.name))))phase('reveal');
+  }
+  if(E)renderStage(false);
+},150);
+
+/* ================= 선생님: 연결 ================= */
+const PFX='classflagquiz-';
+function stateFor(pl){
+  const s={t:'st',ph:E?E.ph:'lobby',score:pl.score,streak:pl.streak};
+  const rk=ranking();s.rank=rk.indexOf(pl)+1;s.total=rk.length;
+  if(E){
+    s.i=E.i;s.N=E.list.length;const q=cur();
+    if(E.ph==='ready'||E.ph==='q'||E.ph==='reveal')s.q={t:q.t,o:q.o,ox:q.ox?1:0,dg:q.dg||null};
+    if(E.ph==='ready'||E.ph==='q'){s.left=Math.max(0,E.until-Date.now());s.T=E.T}
+    s.answered=E.ans.has(pl.name)?1:0;
+    if(E.ph==='reveal'){s.a=q.a;s.e=q.e}
+    if(E.ph==='reveal'||E.ph==='board')s.last=pl.last;
+    if(E.ph==='end'){s.top=rk.slice(0,3).map(x=>[x.name,x.score]);s.right=pl.right||0}
+  }
+  return s;
+}
+function send(pid,m){const c=conns.get(pid);if(c&&c.c.open)try{c.c.send(m)}catch(e){}}
+function sync(pl){if(mode==='teacher'&&pl.pid&&conns.has(pl.pid))send(pl.pid,stateFor(pl))}
+function syncAll(){if(mode==='teacher')for(const p of PL.values())sync(p)}
+setInterval(()=>{if(mode==='teacher')syncAll()},1500);
+function startHub(code){return new Promise((res,rej)=>{
+  let ok=false;const p=new Peer(PFX+code,{debug:0});
+  p.on('open',()=>{ok=true;res(p)});
+  p.on('error',e=>{if(!ok){try{p.destroy()}catch(x){}rej(e)}});
+  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+  p.on('connection',c=>{
+    c.on('data',d=>{if(!d||typeof d!=='object')return;
+      if(d.t==='hi'){
+        if(kicked.has(c.peer)){try{c.send({t:'kick'})}catch(e){}return}
+        let n=clean(d.n)||'학생';let pl=PL.get(n);
+        if(pl&&pl.pid&&pl.pid!==c.peer&&conns.has(pl.pid)){let k=2;while(PL.has(n.slice(0,7)+k)&&conns.has(PL.get(n.slice(0,7)+k).pid))k++;n=n.slice(0,7)+k;pl=PL.get(n)}
+        if(!pl){pl={name:n,score:0,streak:0,right:0,last:null,pid:c.peer};PL.set(n,pl)}
+        pl.pid=c.peer;conns.set(c.peer,{c,name:n});
+        try{c.send({t:'ok',n})}catch(e){}sync(pl);renderLobby();
+      }else if(d.t==='ans'){const cc=conns.get(c.peer);if(cc)answer(cc.name,d.c|0,d.q|0)}
+    });
+    const drop=()=>{if(conns.get(c.peer)&&conns.get(c.peer).c===c){conns.delete(c.peer);renderLobby()}};
+    c.on('close',drop);c.on('error',drop);
+  });
+})}
+function kick(name){
+  const pl=PL.get(name);if(!pl)return;
+  if(pl.pid){kicked.add(pl.pid);send(pl.pid,{t:'kick'});const c=conns.get(pl.pid);setTimeout(()=>{try{c&&c.c.close()}catch(e){}},400);conns.delete(pl.pid)}
+  PL.delete(name);if(E&&E.ans)E.ans.delete(name);renderLobby();
+}
+
+/* ================= 화면: 선생님 대기실 ================= */
+function renderLobby(){
+  if(mode!=='teacher')return;
+  const st=[...PL.values()].filter(live);
+  $('#tlCount').textContent=`${st.length}명 입장`;
+  H$($('#tlList'),st.map(p=>`<li><span>${esc(p.name)}</span><button class="kx" data-k="${esc(p.name)}" aria-label="${esc(p.name)} 내보내기" title="방에서 내보내기">×</button></li>`).join(''));
+}
+$('#tlList').onclick=e=>{const b=e.target.closest('[data-k]');if(b)kick(b.dataset.k)};
+
+/* ================= 화면: 진행 (선생님·혼자) ================= */
+let stageKey='';
+function optHTML(q,opts){return q.o.map((t,i)=>`<button class="opt${q.ox?' ox':''}${opts.cls?opts.cls(i):''}" data-c="${i}" style="background:${q.ox?(i?'var(--c0)':'var(--c1)'):COL[i]}" ${opts.click?'':'tabindex="-1"'}>${q.ox?esc(t):`<span class="sh">${SH[i]}</span><span>${esc(t)}</span>`}${opts.ct?`<span class="ct">${opts.ct(i)}</span>`:''}</button>`).join('')}
+function renderStage(force){
+  if(!E||(mode!=='teacher'&&mode!=='solo'))return;
+  const now=Date.now(),ph=E.ph,q=cur(),solo=mode==='solo';
+  $('#stage').classList.toggle('solo',solo);
+  const inPlay=ph==='q'||ph==='reveal'||ph==='ready';
+  show($('#sgPlay'),ph==='q'||ph==='reveal');show($('#sgBig'),ph==='ready'||(ph==='end'&&solo));
+  show($('#sgBoard'),ph==='board'||(ph==='end'&&!solo&&$('#sgBoard').dataset.all==='1'));show($('#podium'),ph==='end'&&!solo&&$('#sgBoard').dataset.all!=='1');
+  $('#sgNum').textContent=ph==='end'?'끝!':`${E.i+1} / ${E.list.length}`;
+  const left=Math.max(0,Math.ceil(((ph==='q'||ph==='ready')?E.until-now:0)/1000));
+  show($('#sgTimer'),ph==='q');$('#sgSec').textContent=left;
+  $('#sgTimer').style.setProperty('--p',ph==='q'?`${Math.max(0,(E.until-now)/(E.T*1000))*100}%`:'0%');
+  const lv=[...PL.values()].filter(live);
+  $('#sgCount').textContent=solo?`점수 ${[...PL.values()][0].score}`:ph==='q'?`${E.ans.size} / ${lv.length}명 답함`:`참가 ${lv.length}명`;
+  show($('#bSkip'),!solo&&ph==='q');
+  show($('#bNext'),ph==='reveal'||ph==='board');
+  $('#bNext').textContent=ph==='reveal'&&!solo?'순위 보기':E.i+1<E.list.length?'다음 문제':'결과 보기';
+  show($('#bAgain'),ph==='end');show($('#bLobby'),ph==='end'&&!solo);show($('#bAll'),ph==='end'&&!solo);
+  $('#bAgain').textContent=solo?'다시 풀기':'같은 학생들과 다시 하기';
+  const key=[ph,E.i,ph==='q'?E.ans.size:0].join('|');
+  if(!force&&key===stageKey)return;stageKey=key;
+  if(ph==='ready'){$('#sgBig').innerHTML=`${E.i+1}번 문제<br><span style="font-size:.5em;color:var(--gold)">${['','기초','규칙','상황 판단'][q.lv]}</span>`}
+  if(ph==='q'||ph==='reveal'){
+    $('#sgQ').textContent=q.t;
+    const has=!!q.dg;$('#sgMid').classList.toggle('hasDg',has);$('#sgDg').innerHTML=has?dg(q.dg):'';show($('#sgDg'),has);
+    const cnt=[0,0,0,0];for(const a of E.ans.values())cnt[a.c]++;
+    const me=solo?E.ans.get([...PL.keys()][0]):null;
+    $('#sgOpts').innerHTML=optHTML(q,{click:solo&&ph==='q',
+      cls:i=>ph==='reveal'?(i===q.a?' good':' dim'):(solo&&me&&me.c!==i?' dim':''),
+      ct:ph==='reveal'&&!solo?i=>cnt[i]+'명':null});
+    show($('#sgInfo'),ph==='reveal');
+    if(ph==='reveal'){
+      let pre='';
+      if(solo){const p=[...PL.values()][0];pre=p.last.ok?`<b>정답! +${p.last.pts}점</b>${p.last.st>1?` (${p.last.st}연속)`:''} `:'<b style="color:#ff9c94">아쉬워요!</b> '}
+      else{const r=E.ans.size?Math.round(cnt[q.a]/Math.max(1,lv.length)*100):0;pre=`<b>정답: ${q.ox?q.o[q.a]:SH[q.a]+' '+esc(q.o[q.a])}</b> · 맞힌 학생 ${cnt[q.a]}명 (${r}%)<br>`}
+      $('#sgInfo').innerHTML=pre+esc(q.e);
+    }
+  }
+  if(ph==='board'){
+    $('#sgBoard').dataset.all='0';
+    $('#sgBoard').innerHTML='<h2 style="text-align:center;margin:10px 0">지금 순위</h2>'+ranking().slice(0,5).map((p,k)=>`<div class="br" style="animation-delay:${k*.08}s"><span class="rk">${k+1}</span><span>${esc(p.name)} ${p.streak>1?`<small>${p.streak}연속</small>`:''}</span><span class="sc">${p.score.toLocaleString()}</span></div>`).join('');
+  }
+  if(ph==='end'){
+    if(solo){const p=[...PL.values()][0];$('#sgBig').innerHTML=`${p.score.toLocaleString()}점<br><span style="font-size:.45em;color:var(--mut)">${E.list.length}문제 중 ${p.right||0}개 정답</span>`}
+    else{
+      const rk=ranking(),slot=(k,c)=>rk[k]?`<div class="pd ${c}"><div class="nm">${esc(rk[k].name)}</div><div class="pt">${rk[k].score.toLocaleString()}점</div><div class="blk">${k+1}</div></div>`:'<div></div>';
+      $('#podium').innerHTML='<h2 style="text-align:center;font-size:clamp(30px,4vw,48px);margin:6px 0">시상식</h2><div class="pod">'+slot(1,'p2')+slot(0,'p1')+slot(2,'p3')+'</div>';
+    }
+  }
+}
+$('#sgOpts').onclick=e=>{if(mode!=='solo')return;const b=e.target.closest('[data-c]');if(b)answer([...PL.keys()][0],+b.dataset.c)};
+$('#bNext').onclick=nextStep;
+$('#bSkip').onclick=()=>{if(E&&E.ph==='q')phase('reveal')};
+$('#bAll').onclick=()=>{const b=$('#sgBoard');b.dataset.all=b.dataset.all==='1'?'0':'1';$('#bAll').textContent=b.dataset.all==='1'?'시상대 보기':'전체 순위 보기';
+  b.innerHTML='<h2 style="text-align:center;margin:10px 0">전체 순위</h2>'+ranking().map((p,k)=>`<div class="br"><span class="rk">${k+1}</span><span>${esc(p.name)}</span><span class="sc">${p.score.toLocaleString()}</span></div>`).join('');renderStage(true)};
+$('#bAgain').onclick=()=>{$('#sgBoard').dataset.all='0';$('#bAll').textContent='전체 순위 보기';
+  if(mode==='solo')eStart(pickList(+$('#pSet').value,99),20);else eStart(pickList(+$('#tSet').value,+$('#tNum').value),+$('#tTime').value)};
+$('#bLobby').onclick=()=>{E=null;$('#sgBoard').dataset.all='0';syncAll();go('tl');renderLobby()};
+$('#bStart').onclick=()=>{
+  if(![...PL.values()].some(live)){$('#tlNote').textContent='아직 들어온 학생이 없어요. 학생들이 코드를 넣을 때까지 기다려 주세요.';return}
+  go('stage');eStart(pickList(+$('#tSet').value,+$('#tNum').value),+$('#tTime').value);
+};
+function confetti(){const cs=['#ffd23f','#e21b3c','#1368ce','#26890c','#fff'];for(let k=0;k<90;k++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cs[k%5];d.style.animationDuration=(2.5+Math.random()*2.5)+'s';d.style.animationDelay=(1.6+Math.random()*1.5)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}}
+
+/* ================= 학생 ================= */
+let S=null,sRecv=0,myName='',sConn=null,sAns=-1,sAnsQ=-1;
+function startClient(code,name){return new Promise((res,rej)=>{
+  let done=false;const p=new Peer({debug:0});
+  const fail=e=>{if(done)return;done=true;clearTimeout(to);try{p.destroy()}catch(x){}rej(e)};
+  const to=setTimeout(()=>fail({type:'timeout'}),10000);
+  p.on('error',e=>{if(!done)fail(e);else if(mode==='student'){spLost()}});
+  p.on('open',()=>{const c=p.connect(PFX+code,{reliable:true});
+    c.on('open',()=>{c.send({t:'hi',n:name})});
+    c.on('data',d=>{if(!d||typeof d!=='object')return;
+      if(d.t==='ok'){myName=d.n;if(!done){done=true;clearTimeout(to);sConn=c;res(p)}}
+      else if(d.t==='st'){S=d;sRecv=Date.now();renderSP(true)}
+      else if(d.t==='kick'){leave();say('선생님이 방에서 내보냈어요.',1)}});
+    c.on('close',()=>{if(mode==='student')spLost()});
+  });
+})}
+function spLost(){S={ph:'lost'};renderSP(true)}
+let spKey='';
+function renderSP(force){
+  if(mode!=='student'||!S)return;
+  $('#spName').textContent=myName;
+  $('#spScore').textContent=`${(S.score||0).toLocaleString()}점`;
+  show($('#spRank'),!!S.rank&&S.ph!=='lobby');$('#spRank').textContent=S.rank?`${S.rank}등 / ${S.total}명`:'';
+  const ph=S.ph,mine=sAnsQ===S.i?sAns:-1,answered=S.answered||mine>=0;
+  const key=[ph,S.i,answered?1:0].join('|');
+  if(ph==='q'||ph==='ready'){const left=Math.max(0,S.left-(Date.now()-sRecv));const bar=$('#spBar i');if(bar)bar.style.width=(ph==='q'?left/(S.T*1000)*100:100)+'%';const cd=$('#spCd');if(cd)cd.textContent=Math.ceil(left/1000)}
+  if(!force&&key===spKey)return;spKey=key;
+  const B=$('#spBody');let h='';
+  if(ph==='lobby')h=`<div class="spMsg"><div class="disp">입장 완료!</div><p>선생님이 퀴즈를 시작할 때까지 기다려요.<br>화면을 이대로 켜 두세요.</p></div>`;
+  else if(ph==='lost')h=`<div class="spMsg"><div class="disp">연결이 끊겼어요</div><p>"나가기"를 누르고 같은 이름과 코드로 다시 들어오면 점수가 그대로 이어져요.</p></div>`;
+  else if(ph==='ready')h=`<div class="spMsg"><div class="disp">${S.i+1}번 문제</div><p style="font:60px 'Black Han Sans'" id="spCd"></p></div>`;
+  else if(ph==='q'){
+    if(answered)h=`<div class="spMsg"><div class="disp">제출 완료!</div><p>다른 친구들을 기다리는 중…</p></div>`;
+    else h=`<div id="spBar"><i></i></div><p id="spQ">${esc(S.q.t)}</p>${S.q.dg?`<div id="spDg">${dg(S.q.dg)}</div>`:''}<div class="sopts">${optHTML(S.q,{click:1})}</div>`;
+  }
+  else if(ph==='reveal'){const L=S.last||{ok:0,c:-1};
+    h=`<div class="res ${L.ok?'ok':L.c<0?'none':'no'}"><div class="disp">${L.ok?'정답!':L.c<0?'시간 초과':'아쉬워요'}</div><p style="font-size:22px;margin:6px 0 0;font-weight:900">${L.ok?`+${L.pts}점${L.st>1?` · ${L.st}연속 정답!`:''}`:'다음 문제에서 만회해요!'}</p></div>`+
+      `<p style="margin:4px 0 0;font-weight:900">정답: ${S.q.ox?S.q.o[S.a]:SH[S.a]+' '+esc(S.q.o[S.a])}</p><p style="margin:0;color:var(--mut)">${esc(S.e||'')}</p>`;
+  }
+  else if(ph==='board')h=`<div class="spMsg"><div class="disp">지금 ${S.rank}등</div><p>${(S.score||0).toLocaleString()}점 · 선생님 화면에서 순위를 확인해요</p></div>`;
+  else if(ph==='end'){const top=(S.top||[]).map((t,k)=>`<div class="br"><span class="rk">${k+1}</span><span>${esc(t[0])}</span><span class="sc">${t[1].toLocaleString()}</span></div>`).join('');
+    h=`<div class="spMsg"><div class="disp">${S.rank<=3?`축하해요! ${S.rank}등`:`${S.rank}등!`}</div><p>${(S.score||0).toLocaleString()}점 · ${S.N}문제 중 ${S.right||0}개 정답</p></div><div style="display:grid;gap:8px;margin-top:14px">${top}</div>`;
+    if(S.rank<=3&&force&&!renderSP.cf){renderSP.cf=1;confetti()}}
+  B.innerHTML=h;
+}
+$('#spBody').onclick=e=>{const b=e.target.closest('[data-c]');if(!b||!S||S.ph!=='q'||sConn==null)return;
+  sAns=+b.dataset.c;sAnsQ=S.i;try{sConn.send({t:'ans',c:sAns,q:S.i})}catch(x){}renderSP(true)};
+setInterval(()=>{if(mode==='student')renderSP(false)},120);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const m=e.code.match(/^(?:Digit|Numpad)([1-4])$/);if(!m)return;
+  const c=+m[1]-1;
+  if(mode==='student'&&S&&S.ph==='q'&&S.q&&c<S.q.o.length&&sAnsQ!==S.i){sAns=c;sAnsQ=S.i;try{sConn.send({t:'ans',c,q:S.i})}catch(x){}renderSP(true)}
+  if(mode==='solo'&&E&&E.ph==='q'&&c<cur().o.length)answer([...PL.keys()][0],c)});
+
+/* ================= 화면 전환 / 시작 ================= */
+function go(id){for(const s of['home','tl','stage','sp'])show($('#'+s),s===id);show($('#exit'),id!=='home')}
+function leave(){
+  E=null;S=null;mode=null;sConn=null;renderSP.cf=0;
+  if(peer){try{peer.destroy()}catch(e){}peer=null}
+  PL=new Map();conns=new Map();kicked=new Set();go('home');
+}
+$('#exit').onclick=()=>{leave();say('')};
+function setTab(t){for(const[k,id]of[['s','S'],['t','T'],['p','P']]){$('#tab'+id).classList.toggle('on',t===k);show($('#f'+id),t===k)}}
+$('#tabS').onclick=()=>setTab('s');$('#tabT').onclick=()=>setTab('t');$('#tabP').onclick=()=>setTab('p');
+$('#inTCode').value=String(1000+(Math.random()*9000|0));
+if(window.Peer){$('#bJoin').disabled=false;$('#bCreate').disabled=false;say('준비 완료! 학생은 이름과 선생님이 알려준 방 코드를 넣고 입장하세요.')}
+else say('연결 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. "혼자 풀어보기"는 할 수 있어요.',1);
+$('#bCreate').onclick=async()=>{
+  const code=cleanCode($('#inTCode').value);
+  if(code.length<4){say('방 코드는 영문·숫자 4~8자로 정해 주세요.',1);return}
+  $('#bCreate').disabled=true;say('방 만드는 중…');
+  try{peer=await startHub(code);mode='teacher';T.code=code;$('#tlCode').textContent=code;say('');go('tl');renderLobby()}
+  catch(e){say(e&&e.type==='unavailable-id'?`코드 "${code}"는 지금 다른 곳에서 쓰고 있어요. 다른 코드로 만들어 주세요.`:'방을 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',1)}
+  finally{$('#bCreate').disabled=false}
+};
+$('#bJoin').onclick=async()=>{
+  const name=clean($('#inName').value),code=cleanCode($('#inCode').value);
+  if(!name){$('#inName').focus();say('이름을 먼저 적어 주세요.',1);return}
+  if(!code){$('#inCode').focus();say('선생님이 알려준 방 코드를 적어 주세요.',1);return}
+  $('#bJoin').disabled=true;say('선생님 방을 찾는 중…');
+  try{mode='student';S={ph:'lobby'};peer=await startClient(code,name);say('');go('sp');renderSP(true)}
+  catch(e){mode=null;peer=null;say(e&&(e.type==='peer-unavailable'||e.type==='timeout')?`"${code}" 방을 찾을 수 없어요. 코드를 다시 확인하거나, 선생님 화면이 켜져 있는지 확인해 주세요.`:'연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',1)}
+  finally{$('#bJoin').disabled=false}
+};
+$('#bSolo').onclick=()=>{
+  mode='solo';const sn=clean($('#inName').value)||'나';PL=new Map([[sn,{name:sn,score:0,streak:0,right:0,last:null,pid:''}]]);
+  go('stage');eStart(pickList(+$('#pSet').value,99),20);
+};
+}
+</script>
+</body>
+</html>
