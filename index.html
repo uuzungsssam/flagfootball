@@ -156,6 +156,7 @@ details.rules li{margin:4px 0;font-size:14px}
         <li>센터가 스냅하면 센터백(CB)은 공을 들고 직접 라인을 넘을 수 없어요. <b>7초</b> 안에 패스하거나 러닝백에게 뒤로 넘겨요.</li>
         <li>앞으로 던지는 패스는 한 플레이에 한 번, 스크리미지 라인 뒤에서만.</li>
         <li>수비 중 빨간 점선(7야드) 뒤에서 출발한 B만 센터백(CB)에게 바로 달려들 수 있어요.</li>
+        <li><b>반칙</b>: 스냅 전에 스크리미지 라인(파란 선)을 넘으면 오프사이드(공격은 5야드 후퇴, 수비는 상대 5야드 전진). 7야드 안쪽에서 출발한 수비가 공이 넘어가기 전에 라인을 넘으면 부정 블리츠(5야드). 둘 다 같은 공격 기회를 다시 해요.</li>
         <li>공 가진 선수의 플래그를 뺏으면 그 자리에서 다운. 날아오는 공을 수비가 잡으면 인터셉션!</li>
         <li>터치다운 6점 → 추가 득점 1점(5야드) 또는 2점(10야드) 선택. 세이프티 2점.</li>
         <li>이 파일은 Claude 계정 없이 쓰는 버전이에요. 선생님 컴퓨터가 방을 열고, 학생 컴퓨터가 방 코드로 직접 연결돼요.</li>
@@ -277,7 +278,22 @@ function spotResult(x,txt){
   }else if(t!==G.off)endPlay({k:'int',t,sp:x,txt});
   else endPlay({k:'down',sp:x,txt});
 }
+function rot4(){G.rot[0]++;G.rot[1]++;G.drot[0]++;G.drot[1]++;if(G.pool){G.prot[0]++;G.prot[1]++}}
+function penalty(byDef,yd,txt){
+  const o=G.off,d=dirOf(o);let nl;
+  if(byDef){const toG=(goalX(o)-G.los)*d,mv=toG<=5?toG/2:yd;nl=G.los+mv*d;txt+=` → ${TEAM[o].n} ${toG<=5?'골라인까지 절반':yd+'야드'} 전진 (같은 공격 기회)`}
+  else{const toO=(G.los-ownX(o))*d,mv=toO<=5?toO/2:yd;nl=G.los-mv*d;txt+=` → ${TEAM[o].n} ${toO<=5?'골라인까지 절반':yd+'야드'} 후퇴 (같은 공격 기회)`}
+  endPlay({k:'pen',sp:nl,txt});
+}
+function offsideCheck(){
+  const d=dirOf(G.off);
+  for(let i=0;i<10;i++){const p=G.P[i];if(p.r==='C')continue;const rel=(p.x-G.los)*d;
+    if(p.t===G.off&&rel>0){penalty(0,5,`오프사이드! ${nm(i)} 선수가 스냅 전에 라인을 넘었어요`);return true}
+    if(p.t!==G.off&&rel<0){penalty(1,5,`오프사이드! ${nm(i)} 선수가 스냅 전에 라인을 넘었어요`);return true}}
+  return false;
+}
 function resolve(r){
+  if(r.k==='pen'){G.los=r.sp;const d=dirOf(G.off);if(!G.pat&&!G.cm&&(G.los-MID)*d>=0){G.cm=1;G.dn=1;rot4();msg('반칙으로 하프라인 통과! 새 4번의 기회 · 포지션 교대!')}return next()}
   if(G.pat){
     if(r.k==='td'&&r.t===G.off){G.sc[G.off]+=G.pat;msg(`추가 득점 성공! +${G.pat}점 · 포지션 교대!`)}else msg('추가 득점 실패 · 포지션 교대!');
     const nt=1-G.off;G.pat=0;newDrive(nt);return next();
@@ -287,7 +303,7 @@ function resolve(r){
   if(r.k==='tb'){newDrive(r.t);msg(`공수 교대 → ${TEAM[r.t].n} 공격 · 포지션 교대!`);return next()}
   if(r.k==='int'){newDrive(r.t,r.sp);msg(`${TEAM[r.t].n} 팀 공격권! · 포지션 교대!`);return next()}
   const d=dirOf(G.off),nl=r.k==='down'?r.sp:G.los;
-  if(!G.cm&&(nl-MID)*d>=0){G.cm=1;G.dn=1;G.los=nl;G.rot[0]++;G.rot[1]++;G.drot[0]++;G.drot[1]++;if(G.pool){G.prot[0]++;G.prot[1]++}msg('하프라인 통과! 새 4번의 기회 · 포지션 교대!')}
+  if(!G.cm&&(nl-MID)*d>=0){G.cm=1;G.dn=1;G.los=nl;rot4();msg('하프라인 통과! 새 4번의 기회 · 포지션 교대!')}
   else{G.los=nl;G.dn++;if(G.dn>4){msg(`4번 안에 못 넘었어요 → ${TEAM[1-G.off].n} 공격 · 포지션 교대!`);newDrive(1-G.off)}}
   next();
 }
@@ -312,6 +328,7 @@ function tick(dt,peers){
     const q=findRole(G.off,'QB'),c=findRole(G.off,'C');
     if(G.ro[q].b){if(K.ht>1)G.pl=(G.nr&&K.botPlay===3)?1:K.botPlay}
     else if(inp[q].dg>=1&&inp[q].dg<=4)G.pl=inp[q].dg;
+    if(offsideCheck())return;
     if(inp[c].sp||G.tm<=0)snap();
     else if(G.ck<=0)halfEnd();
   }else if(ph==='live'){
@@ -321,6 +338,7 @@ function tick(dt,peers){
       if(n.ps&&G.b.s==='held'&&G.b.h===i)doPass(i,n.ps);
       if(n.sp){if(G.b.s==='air')tryCatch(i);else tryPull(i)}
       if(G.ph==='live'&&n.e)tryCatch(i);}
+    if(G.ph==='live'&&G.po===G.off&&!G.hd){const d=dirOf(G.off),k=G.P.findIndex(p=>p.t!==G.off&&!p.cr&&(p.x-G.los)*d<0);if(k>=0)penalty(1,5,`부정 블리츠! ${nm(k)} 선수는 7야드 안쪽에서 출발해서 공이 넘어가기 전에 라인을 넘으면 안 돼요`)}
     if(G.ph==='live')updBall(dt);
     if(G.ph==='live')checkHolder();
   }else if(ph==='dead'||ph==='half'){
@@ -366,13 +384,12 @@ function constrain(i){
   if(G.ph==='huddle'){
     if(isO&&p.r==='C'){if(!K.form[i])K.form[i]=[p.x,p.y];p.x=K.form[i][0];p.y=K.form[i][1];p.vx=p.vy=0;return}
     const rel=(p.x-G.los)*d;
-    if(isO&&rel>-.8)p.x=G.los-.8*d;
-    if(!isO&&rel<1)p.x=G.los+d;
+    if(G.ro[i].b){if(isO&&rel>-.8)p.x=G.los-.8*d;if(!isO&&rel<1)p.x=G.los+d}
     p.x=clamp(p.x,.5,69.5);p.y=clamp(p.y,.5,24.5);return;
   }
   const b=G.b,hold=b.s==='held'&&b.h===i;
   if(isO&&hold&&p.r==='QB'&&!G.hd&&G.po===G.off&&(p.x-G.los)*d>-.3)p.x=G.los-.3*d;
-  if(!isO&&!p.cr&&!G.hd&&G.po===G.off&&(p.x-G.los)*d<.5)p.x=G.los+.5*d;
+  if(G.ro[i].b&&!isO&&!p.cr&&!G.hd&&G.po===G.off&&(p.x-G.los)*d<.5)p.x=G.los+.5*d;
   if(!hold){p.x=clamp(p.x,-2,72);p.y=clamp(p.y,-2,27)}
 }
 function doPass(i,ps){
@@ -893,8 +910,8 @@ function hud(now,me){
   if($('#meRole')._t!==rt+tn){$('#meRole')._t=rt+tn;$('#meRole').innerHTML=`${esc(RN[role])}<small>${esc(tn)}</small>`}
   let h='';
   if(S.ph==='huddle'){
-    if(isO)h=role==='C'?'준비되면 Space = 스냅! 공이 센터백(CB)에게 가요.':role==='QB'?'숫자 1~4로 작전 선택 → 스냅 후 7초 안에 패스! (직접 라인을 넘을 수 없어요)':'노란 점선이 내 달리기 길이에요. 스냅 전엔 파란 선 뒤에서 자리 잡기.';
-    else h=role==='RU'?'빨간 점선(7야드) 뒤에서 출발 → 스냅 직후 센터백(CB)에게 달려가 Space로 플래그 뺏기!':role==='S'?'맨 뒤 마지막 수비! 깊게 날아오는 긴 패스를 막아요.':'앞 수비(DB): 막을 상대 선수 앞에 자리 잡기. 스냅 전엔 파란 선을 넘을 수 없어요.';
+    if(isO)h=role==='C'?'준비되면 Space = 스냅! 공이 센터백(CB)에게 가요.':role==='QB'?'숫자 1~4로 작전 선택 → 스냅 후 7초 안에 패스! (직접 라인을 넘을 수 없어요)':'노란 점선이 내 달리기 길이에요. 스냅 전에 파란 선을 넘으면 오프사이드(5야드 후퇴)!';
+    else h=role==='RU'?'빨간 점선(7야드) 뒤에서 출발 → 스냅 직후 센터백(CB)에게 달려가 Space로 플래그 뺏기!':role==='S'?'맨 뒤 마지막 수비! 깊게 날아오는 긴 패스를 막아요.':'앞 수비(DB): 스냅 전에 파란 선을 넘으면 오프사이드! 7야드 안쪽이라 공이 넘어가기 전엔 라인을 넘으면 부정 블리츠(5야드)예요.';
   }else if(S.ph==='live'){
     if(hold)h=(role==='QB'&&isO&&!S.hd)?'주황색 ! 뜬 친구 쪽 방향키 + W. 꾹 누를수록 멀리! 7초 제한.':(S.nr&&S.nrc&&isO)?'노런존! 공을 받은 자리에서 움직이면 반칙이에요. 그대로 서 있기!':'E + 방향키로 전력 질주! 친구에게 넘기려면 W.';
     else if(poss)h=S.b.s==='air'?'공이 낮게 내려와 노랗게 빛날 때 Space!':(mode==='solo'?'혼자 연습: Q를 누르면 우리 팀이 무조건 나에게 패스해요! 공이 오면 Space.':'빈 공간으로 뛰면서 Q = 패스 요청! 공이 오면 Space.');
